@@ -5,7 +5,7 @@
 Hands-on engagement based on a real fintech scenario: an architecture review of a payments platform deployed in
 my own AWS account, led by directing a team of AI agents (Claude Code).
 
-![The platform's architecture, with the single point of failure in red](novapay (2).png)
+![The platform's architecture, with the single point of failure in red](novapay.png)
 
 ## The problem
 The platform had no architecture documentation: no diagram, no recorded decisions, no idea of the monthly cost. The
