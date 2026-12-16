@@ -23,7 +23,7 @@ A month is 730 hours, so 4-day usage x **7.6042** (730 / 24 / 4) = usage per mon
 | 12 | CloudWatch Logs, 2 NovaPay log groups. **Not in the diagram** | $0.50 per GB ingested; $0.03 per GB-month stored | 0.0060 GB in; 0.0007 GB kept | 0.00 | AmazonCloudWatch, S8QGXX5R2BKKMDSJ / USE1-DataProcessing-Bytes; 6K9ADYQAHV5KX9KZ / USE1-TimedStorage-ByteHrs | AWS/Logs IncomingBytes 853,245 B; `logs describe-log-groups` storedBytes 699,452 |
 | 13 | DynamoDB `novapay-ledger` (+ index) | same as row 11 | 4,502 writes; 0 reads | 0.00 | AmazonDynamoDB, same SKUs as row 11 | same metrics; TableSizeBytes 49,494 |
 | 14 | EventBridge bus `novapay` | $1.00 per million custom events | 2,251 events | 0.00 | AWSEvents, ZA92ERYNKX457AJD / USE1-Event-64K-Chunks | AWS/Events PutEventsEntriesCount 296 |
-| 15 | CloudFront `E3PU35NGUY53VJ` | $0.01 per 10,000 HTTPS requests; $0.085 per GB (US) | 525 requests; 0.0087 GB | 0.00 | AmazonCloudFront, NPFD6SEH9MXS8M4J / US-Requests-Tier2-HTTPS; GV2WFGX37Q9PDSHF / US-DataTransfer-Out-Bytes | AWS/CloudFront Requests 69, BytesDownloaded 1,235,390 |
+| 15 | CloudFront | $0.01 per 10,000 HTTPS requests; $0.085 per GB (US) | 525 requests; 0.0087 GB | 0.00 | AmazonCloudFront, NPFD6SEH9MXS8M4J / US-Requests-Tier2-HTTPS; GV2WFGX37Q9PDSHF / US-DataTransfer-Out-Bytes | AWS/CloudFront Requests 69, BytesDownloaded 1,235,390 |
 | 16 | DynamoDB `novapay-payouts` (+ index) | same as row 11 | 122 writes; 4,441 reads | 0.00 | AmazonDynamoDB, same SKUs as row 11 | same metrics; TableSizeBytes 4,314 |
 | 17 | API Gateway HTTP API `novapay-api` | $1.00 per million requests | 494 requests | 0.00 | AmazonApiGateway, FC2TWT2UEPTBKVBX / USE1-ApiGatewayHttpRequest | AWS/ApiGateway Count 65 |
 | 18 | S3 `novapay-web-*` | $0.0004 per 1,000 GET; $0.023 per GB-month | at most 525 GETs; 0.0001 GB | 0.00 | AmazonS3, ZWQ6Q48CRJXX4FXE / Requests-Tier2; WP9ANXZGBYYSGJEA / TimedStorage-ByteHrs | `list-objects-v2` (14 objects, 107,448 B); GETs capped at CloudFront requests |
@@ -45,7 +45,7 @@ The rows shown add up to $2.30; the total is $2.31 because each row is rounded t
 | Lambda `novapay-platform`, 512 MB arm64, + its logs | as row 7; logs as row 12 | 23 runs; 20.3 GB-s | 0.00 | AWSLambda, 72SBSFWPMDTH8S3J; K7BX6567RJ67A2KE | AWS/Lambda Invocations 3 (all on Dec 13), Duration 5,328 ms |
 | **Account total (NovaPay + tool)** | | | **2.71** | 5.4% of the $50.00 budget | |
 
-**What drives the cost:** things that are always on, not customers: the 8 alarms, the disk metric and the status checker's metric reads ($1.36), plus the old server's disk ($0.64), make up 89% of the bill and stay the same with zero or 10x customers.
+**What drives the cost:** things that are always on, not customers: the 8 alarms, the disk metric and the status checker's metric reads ($1.36), plus the old server's disk ($0.64), make up 87% of the bill and stay the same with zero or 10x customers.
 
 **Free allowance:** AWS's always-free allowances (Lambda 1M requests and 400,000 GB-s; CloudWatch 10 alarms, 10 metrics, 1M API requests and 5 GB of logs; KMS 20,000 requests; CloudFront 10M requests and 1 TB) cover rows 1, 3, 4, 7, 8, 10, 12 and 15, so about **$1.47 comes off and the real bill is about $0.84/month for NovaPay** (mostly the disk). `novapay status` today: $0.20 spent this month.
 

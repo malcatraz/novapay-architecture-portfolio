@@ -20,7 +20,7 @@ are always there (8 alarms and the old server's disk), not customers. 10x more t
 | 6 | Lambda `novapay-status` (every 5 min) | 0.07 | 0.07 | Fixed schedule; 2.2 s per check | $0.0000133334/GB-s (Arm); $0.20/million requests | 8,760 runs x 2.2 s x 0.25 GB = 4,820 GB-s (AWS/Lambda metrics; scheduler rate(5 minutes)) |
 | 7 | Lambda `novapay-api` (payments code) | 0.03 | 0.28 | Calls x 2.8 s each | same as above | 2,920 calls/mo, 2,060 GB-s (AWS/Lambda, Dec 10-12; 256 MB, arm64 from list-functions) |
 | 8 | DynamoDB, 4 tables, on-demand | 0.00 | 0.04 | Writes | $0.625/million writes; $0.125/million reads; storage $0 for first 25 GB | 6,671 writes/mo; ~0 reads; 0.0002 GB (describe-table PAY_PER_REQUEST; ConsumedWriteCapacityUnits) |
-| 9 | CloudFront `E3PU35NGUY53VJ` | 0.00 | 0.03 | Requests and data sent | $0.01/10,000 HTTPS requests; $0.085/GB (US) | 1,597 requests, 0.02 GB/mo (AWS/CloudFront metrics) |
+| 9 | CloudFront | 0.00 | 0.03 | Requests and data sent | $0.01/10,000 HTTPS requests; $0.085/GB (US) | 1,597 requests, 0.02 GB/mo (AWS/CloudFront metrics) |
 | 10 | EventBridge bus `novapay` | 0.00 | 0.02 | Events published | $1.00/million custom events | 2,231 events/mo (AWS/Events PutEvents) |
 | 11 | API Gateway HTTP API `novapay-api` | 0.00 | 0.01 | Requests | $1.00/million requests | 750 requests/mo (AWS/ApiGateway Count) |
 | 12 | EventBridge Scheduler (3 schedules) | 0.00 | 0.00 | Runs | $0 for the first 14 million runs | 10,980 runs/mo (scheduler get-schedule) |

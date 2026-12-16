@@ -1,6 +1,6 @@
 # How NovaPay works
 
-For Dana Brooks, CTO. As of 2026-12-15, read only, us-east-1, account <account-id> (CLAUDE.md §5, STS get-caller-identity).
+For Dana Brooks, CTO. As of 2026-12-15, read only, us-east-1, account ID removed (CLAUDE.md §5, STS get-caller-identity).
 
 ![NovaPay architecture](novapay.png)
 
@@ -9,7 +9,7 @@ Red frame = a risk (R1–R13). The darkest red frame = the single point of failu
 ## How a payment flows
 
 1. **The customer opens `/pay`** on their phone (for example, buying at Bean & Bloom Coffee).
-2. **CloudFront** (AWS's front door and cache, `E3PU35NGUY53VJ`) sends the web pages from a private storage bucket. It forwards every `/api/*` call to the payments API (cloudfront get-distribution-config).
+2. **CloudFront** (AWS's front door and cache) sends the web pages from a private storage bucket. It forwards every `/api/*` call to the payments API (cloudfront get-distribution-config).
 3. **HTTP API `novapay-api`** (API Gateway, the door for app calls) has one open route, `ANY /api/{proxy+}`, with no login check. It hands every call to the code (apigatewayv2 get-routes).
 4. **Lambda `novapay-api`** (code that runs only when called) does all of the money work: payments, refunds and payouts (apigatewayv2 get-integrations).
 5. **It saves the payment** in the database (DynamoDB table `novapay-payments`), adds an entry to the money journal `novapay-ledger`, and writes a receipt file to the S3 bucket `novapay-receipts-*`. It also sends an event to the bus `novapay`, but nothing listens to that bus (events list-rules: 0 rules).
@@ -23,7 +23,7 @@ At list price (AWS's published price, before free allowances), NovaPay costs **$
 - the legacy server's disk: $0.64
 - 1 custom disk metric: $0.30
 
-All three come from PRICES.md rows 1–3. Things that are always on make up 89% of the bill (PRICES.md), and 10 times the traffic adds only about $0.45 (PRICES.md, assumptions). Details: [PRICES.md](PRICES.md), [costs.md](costs.md).
+All three come from PRICES.md rows 1–3. Things that are always on make up 87% of the bill (PRICES.md), and 10 times the traffic adds only about $0.45 (PRICES.md, assumptions). Details: [PRICES.md](PRICES.md), [costs.md](costs.md).
 
 ## Risks
 

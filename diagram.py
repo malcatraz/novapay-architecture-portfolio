@@ -1,4 +1,4 @@
-"""NovaPay architecture, drawn from what was discovered in AWS account 169754056255, us-east-1 (read only).
+"""NovaPay architecture, drawn from what was discovered in AWS account <account-id>, us-east-1 (read only).
 
 Run:  ~/.venvs/diagrams/bin/python architecture/diagram.py   (from the repo root)
 Out:  architecture/novapay.png      (the picture)
@@ -79,10 +79,10 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
     # apigatewayv2 get-routes: ANY /api/{proxy+} AuthorizationType NONE; get-stages: no throttle
     # lambda get-account-settings: ConcurrentExecutions 10
     with risk("R7: API open to anyone, only 10 Lambda runs at once\nno auth/WAF/throttle; errors above ~3.5 calls/s", loc="b"):
-        # stack novapay: LogicalId Distribution (AWS::CloudFront::Distribution) E3PU35NGUY53VJ; output AppURL;
+        # stack novapay: LogicalId Distribution (AWS::CloudFront::Distribution); output AppURL;
         # cloudfront get-distribution-config: origins web (S3, OAC) + api; /api/* -> api; no WebACL
-        cdn = CloudFront("front door\nCloudFront E3PU35NGUY53VJ", nodeid="cdn")
-        # stack novapay: LogicalIds HttpApi (AWS::ApiGatewayV2::Api) js3l3al7ih, HttpApiRoute, HttpApiStage
+        cdn = CloudFront("front door\nCloudFront distribution", nodeid="cdn")
+        # stack novapay: LogicalIds HttpApi (AWS::ApiGatewayV2::Api) <api-id>, HttpApiRoute, HttpApiStage
         # ($default), HttpApiIntegration (AWS_PROXY -> novapay-api), ApiInvokePermission (AWS::Lambda::Permission)
         api = APIGateway("payments API\nHTTP API novapay-api\nANY /api/{proxy+}", nodeid="api")
 
@@ -90,8 +90,8 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
     # cloudfront get-distribution-config: FunctionAssociations viewer-request on the default behaviour
     rewrite = CloudFrontEdgeLocation("URL rewriter\nCloudFront function\nnovapay-rewrite", nodeid="rewrite")
 
-    # stack novapay: LogicalIds WebBucket (AWS::S3::Bucket) novapay-web-169754056255, WebBucketPolicy,
-    # WebOac (AWS::CloudFront::OriginAccessControl) ETJLO8DM08MC6 (private bucket, read only via CloudFront)
+    # stack novapay: LogicalIds WebBucket (AWS::S3::Bucket) novapay-web-<account-id>, WebBucketPolicy,
+    # WebOac (AWS::CloudFront::OriginAccessControl) <oac-id> (private bucket, read only via CloudFront)
     web = S3("web pages\nnovapay-web-*", nodeid="web")
 
     with plain("Application (serverless)"):
@@ -121,11 +121,11 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
             ledger = Dynamodb("ledger table\nnovapay-ledger\n(money journal)", nodeid="ledger")
             # stack novapay: LogicalId PayoutsTable (AWS::DynamoDB::Table) novapay-payouts
             payouts_tbl = Dynamodb("payouts table\nnovapay-payouts\n(+2 rows every evening)", nodeid="payouts")
-        # stack novapay: LogicalId BackupsBucket (AWS::S3::Bucket) novapay-backups-169754056255;
+        # stack novapay: LogicalId BackupsBucket (AWS::S3::Bucket) novapay-backups-<account-id>;
         # s3api list-objects-v2: no objects
         backups = S3("backups bucket\n(EMPTY)", nodeid="backups")
 
-    # stack novapay: LogicalId ReceiptsBucket (AWS::S3::Bucket) novapay-receipts-169754056255;
+    # stack novapay: LogicalId ReceiptsBucket (AWS::S3::Bucket) novapay-receipts-<account-id>;
     # s3api get-bucket-policy-status: IsPublic True (Principal * s3:GetObject receipts/*)
     with risk("R4: receipts bucket is public"):
         receipts = S3("customer receipts\nnovapay-receipts-*\n(grows with every payment)", nodeid="receipts")
@@ -146,10 +146,10 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
                              graph_attr={"pencolor": RED, "penwidth": "5", "fontcolor": RED, "fontsize": "15",
                                          "bgcolor": "#ffc9c9", "style": "rounded,bold"}):
                     # tag project=novapay, not in stack, managed-by=hand: ec2 describe-instances
-                    # i-01bcd447d63a18c49 (stack output LegacyServer only points at it)
+                    # <instance-id> (stack output LegacyServer only points at it)
                     legacy = EC2("old payouts server\nnovapay-payouts-legacy\nt4g.micro, 1 AZ\n"
                                  "termination protection OFF", fontcolor=RED, nodeid="legacy")
-                # tag project=novapay, not in stack, managed-by=hand: ec2 describe-volumes vol-02fd3f74950cdbfff
+                # tag project=novapay, not in stack, managed-by=hand: ec2 describe-volumes <vol-id>
                 # (gp3, 8 GB, Encrypted false)
                 disk = EBS("8 GB disk\nno snapshot, not encrypted\n(deleted with the server)", nodeid="disk")
         # security review: admin page on port 8081 of the legacy server (not an AWS resource; runs on the server)
@@ -160,11 +160,11 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
             userdata = GenericSamlToken("startup script (user data)\nLEGACY_TOKEN + admin password",
                                         nodeid="userdata")
         # tag project=novapay, not in stack, managed-by=hand: ec2 describe-security-groups
-        # sg-03582cdf7ba255b05 novapay-legacy-sg: 22 and 8081 from 0.0.0.0/0
+        # <sg-id> novapay-legacy-sg: 22 and 8081 from 0.0.0.0/0
         with risk("R3: SSH 22 + admin 8081 open to internet\nroot login allowed"):
             sg = GenericFirewall("firewall\nnovapay-legacy-sg\nopen to 0.0.0.0/0", nodeid="sg")
         # not in stack, no tags (managed-by: none): ssm describe-parameters /novapay/legacy/heartbeat,
-        # LastModifiedUser = assumed-role NovaPayStackRole-legacy/i-01bcd447d63a18c49 (value not read)
+        # LastModifiedUser = assumed-role NovaPayStackRole-legacy/<instance-id> (value not read)
         heartbeat = SystemsManagerParameterStore("heartbeat\nSSM /novapay/legacy/heartbeat\n(written by the server)",
                                                  nodeid="heartbeat")
 
@@ -200,15 +200,15 @@ with Diagram("NovaPay: how a payment flows", filename=os.path.join(HERE, "novapa
     with Cluster("Platform & identity (plumbing, all from the stack unless marked)",
                  graph_attr={"bgcolor": "#f7f7fb", "pencolor": "#8888aa", "style": "rounded"}):
         with plain("Network", bg="#eef0f8"):
-            # stack novapay: LogicalId Vpc (AWS::EC2::VPC) vpc-0fbf998a89e5e7e3a novapay-vpc 10.42.0.0/16
+            # stack novapay: LogicalId Vpc (AWS::EC2::VPC) <vpc-id> novapay-vpc 10.42.0.0/16
             vpc = VPC("network\nnovapay-vpc\n10.42.0.0/16", nodeid="vpc")
-            # stack novapay: LogicalIds SubnetA subnet-088f823c6ae32ea4d (us-east-1a), SubnetB
-            # subnet-0da3b577311953173 (us-east-1b), SubnetARoute, SubnetBRoute; ec2 describe-subnets:
+            # stack novapay: LogicalIds SubnetA <subnet-id> (us-east-1a), SubnetB
+            # <subnet-id> (us-east-1b), SubnetARoute, SubnetBRoute; ec2 describe-subnets:
             # MapPublicIpOnLaunch true
             subnets = PublicSubnet("2 public subnets\nA us-east-1a (server is here)\nB us-east-1b (empty)",
                                    nodeid="subnets")
-            # stack novapay: LogicalIds Igw (AWS::EC2::InternetGateway) igw-0f6b99bfe6ba15a33, IgwAttach,
-            # RouteTable rtb-0c5c2a415d22f173d, DefaultRoute (0.0.0.0/0 -> igw)
+            # stack novapay: LogicalIds Igw (AWS::EC2::InternetGateway) <igw-id>, IgwAttach,
+            # RouteTable <rtb-id>, DefaultRoute (0.0.0.0/0 -> igw)
             igw = InternetGateway("internet gateway\n+ route table\n(0.0.0.0/0 -> internet)", nodeid="igw")
         with plain("Identity and keys", bg="#eef0f8"):
             # stack novapay: LogicalId LegacyProfile (AWS::IAM::InstanceProfile) NovaPayStackProfile-legacy and
