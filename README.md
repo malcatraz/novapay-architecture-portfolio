@@ -102,7 +102,7 @@ are in [costs.md](costs.md).
 
 ![The agent files and the cloud-architect agent's definition](01-plan-and-go.png)
 
-**The read-only guard's message when it stops a command that would change the account**
+**The read-only hook blocking a live test of aws ec2 stop-instances, even with Claude Code's permission prompts turned off**
 
 ![The guard's message for a blocked aws ec2 stop-instances command](03-hook-blocks-a-change.png)
 
