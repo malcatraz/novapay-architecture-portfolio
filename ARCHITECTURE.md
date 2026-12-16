@@ -1,6 +1,6 @@
 # How NovaPay works
 
-For Dana Brooks, CTO. As of 2026-12-15, read only, us-east-1, account 169754056255 (CLAUDE.md §5, STS get-caller-identity).
+For Dana Brooks, CTO. As of 2026-12-15, read only, us-east-1, account <account-id> (CLAUDE.md §5, STS get-caller-identity).
 
 ![NovaPay architecture](novapay.png)
 
